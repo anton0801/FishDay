@@ -1,9 +1,4 @@
-//
-//  FishDayTests.swift
-//  FishDayTests
-//
-//  Created by Stepan Yarikova on 13/1/26.
-//
+
 
 import Testing
 @testable import FishDay

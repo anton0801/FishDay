@@ -1,9 +1,3 @@
-//
-//  FishDayApp.swift
-//  FishDay
-//
-//  Created by Stepan Yarikova on 13/1/26.
-//
 
 import SwiftUI
 

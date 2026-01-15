@@ -1,9 +1,4 @@
-//
-//  FishDayUITestsLaunchTests.swift
-//  FishDayUITests
-//
-//  Created by Stepan Yarikova on 13/1/26.
-//
+
 
 import XCTest
 
