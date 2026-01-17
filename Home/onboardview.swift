@@ -1,7 +1,6 @@
 
 import SwiftUI
 
-// MARK: - SplashView
 struct SplashView: View {
     let onComplete: () -> Void
     @State private var opacity: Double = 0.0

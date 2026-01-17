@@ -3,15 +3,19 @@ import SwiftUI
 import Combine
 import UserNotifications
 
-// MARK: - AppViewModel
 class AppViewModel: ObservableObject {
     @Published var showSplash = true
     @Published var showOnboarding = false
     @Published var selectedTab = 0
-    @AppStorage("isFirstLaunch") var isFirstLaunch = true
+    @Published var isFirstLaunch = UserDefaults.standard.bool(forKey: "isFirstLaunch") {
+        didSet {
+            UserDefaults.standard.set(isFirstLaunch, forKey: "isFirstLaunch")
+        }
+    }
     
     func completeSplash() {
-        if isFirstLaunch {
+        if !isFirstLaunch {
+            showSplash = false
             showOnboarding = true
             isFirstLaunch = false
         } else {
