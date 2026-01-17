@@ -15,6 +15,7 @@ struct ContentView: View {
                 OnboardingView { appVM.completeOnboarding() }
             } else {
                 MainTabView(dayVM: dayVM, notificationVM: notificationVM, settingsVM: settingsVM, selectedTab: $appVM.selectedTab)
+                    .preferredColorScheme(.dark)
             }
         }
         .onAppear {
