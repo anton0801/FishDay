@@ -122,7 +122,7 @@ struct CustomThoughtView: View {
                         TextEditor(text: $customThought)
                             .font(.system(size: 18))
                             .foregroundColor(Theme.whiteText)
-                            .background(Color.clear)
+                            .background(Color.black)
                     }
                     .padding()
                     .background(Theme.panelBlue)

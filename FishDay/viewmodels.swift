@@ -46,7 +46,12 @@ class DayViewModel: ObservableObject {
         "Find peace in small moments.",
         "Swim towards your goals.",
         "Let positivity guide you.",
-        "Stay calm in the currents."
+        "Stay calm in the currents.",
+        "Every wave brings new opportunities.",
+        "Trust the journey you're on.",
+        "Small ripples create big changes.",
+        "Dive deep into your potential.",
+        "Flow with grace and purpose."
     ]
     
     init() {
@@ -97,7 +102,13 @@ class DayViewModel: ObservableObject {
     }
     
     func createNewEntry() {
-        let newEntry = DayEntry(date: Date(), thought: currentThought, focus: currentFocus, mood: currentMood, isFocusCompleted: false)
+        let newEntry = DayEntry(
+            date: Date(),
+            thought: currentThought,
+            focus: currentFocus,
+            mood: currentMood,
+            isFocusCompleted: false
+        )
         history.append(newEntry)
         saveHistory()
         
@@ -141,6 +152,212 @@ class DayViewModel: ObservableObject {
         } else {
             currentStreak = 1
         }
+    }
+    
+    // 🆕 НОВЫЕ МЕТОДЫ
+    
+    // ⭐ Избранное
+    func toggleFavorite(for id: UUID) {
+        if let index = history.firstIndex(where: { $0.id == id }) {
+            history[index].favorited.toggle()
+            saveHistory()
+        }
+    }
+    
+    // 💧 Трекер воды
+    var todayWaterIntake: Int {
+        let today = history.filter { Calendar.current.isDateInToday($0.date) }
+        return today.first?.waterIntake ?? 0
+    }
+    
+    func incrementWaterIntake() {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            history[index].waterIntake += 1
+            saveHistory()
+        } else {
+            // Создать запись на сегодня, если её нет
+            var newEntry = DayEntry(
+                date: today,
+                thought: currentThought.isEmpty ? sampleThoughts.randomElement() ?? "" : currentThought,
+                focus: currentFocus,
+                mood: currentMood,
+                isFocusCompleted: false
+            )
+            newEntry.waterIntake = 1
+            history.append(newEntry)
+            saveHistory()
+        }
+    }
+    
+    // 📝 Заметки
+    func addNotesToCurrentEntry(_ notes: String) {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            history[index].notes = notes
+            saveHistory()
+        } else {
+            // Создать запись на сегодня, если её нет
+            var newEntry = DayEntry(
+                date: today,
+                thought: currentThought.isEmpty ? sampleThoughts.randomElement() ?? "" : currentThought,
+                focus: currentFocus,
+                mood: currentMood,
+                isFocusCompleted: false
+            )
+            newEntry.notes = notes
+            history.append(newEntry)
+            saveHistory()
+        }
+    }
+    
+    // 🙏 Благодарность
+    func addGratitudeToCurrentEntry(_ gratitude: String) {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            history[index].gratitude = gratitude
+            saveHistory()
+        } else {
+            // Создать запись на сегодня, если её нет
+            var newEntry = DayEntry(
+                date: today,
+                thought: currentThought.isEmpty ? sampleThoughts.randomElement() ?? "" : currentThought,
+                focus: currentFocus,
+                mood: currentMood,
+                isFocusCompleted: false
+            )
+            newEntry.gratitude = gratitude
+            history.append(newEntry)
+            saveHistory()
+        }
+    }
+    
+    // 🏷️ Теги
+    func addTagsToCurrentEntry(_ tags: [String]) {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            history[index].tags = tags
+            saveHistory()
+        } else {
+            // Создать запись на сегодня, если её нет
+            var newEntry = DayEntry(
+                date: today,
+                thought: currentThought.isEmpty ? sampleThoughts.randomElement() ?? "" : currentThought,
+                focus: currentFocus,
+                mood: currentMood,
+                isFocusCompleted: false
+            )
+            newEntry.tags = tags
+            history.append(newEntry)
+            saveHistory()
+        }
+    }
+    
+    // 💪 Трекер привычек
+    func updateTodayHabits(exercise: Int, sleep: Int, productivity: Int, energy: Int) {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            history[index].exerciseMinutes = exercise
+            history[index].sleepQuality = sleep
+            history[index].productivity = productivity
+            history[index].energyLevel = energy
+            saveHistory()
+        } else {
+            // Создать запись на сегодня, если её нет
+            var newEntry = DayEntry(
+                date: today,
+                thought: currentThought.isEmpty ? sampleThoughts.randomElement() ?? "" : currentThought,
+                focus: currentFocus,
+                mood: currentMood,
+                isFocusCompleted: false
+            )
+            newEntry.exerciseMinutes = exercise
+            newEntry.sleepQuality = sleep
+            newEntry.productivity = productivity
+            newEntry.energyLevel = energy
+            history.append(newEntry)
+            saveHistory()
+        }
+    }
+    
+    // 📊 Получить сегодняшние данные
+    var todayEntry: DayEntry? {
+        history.first(where: { Calendar.current.isDateInToday($0.date) })
+    }
+    
+    // 🔄 Обновить текущую запись
+    func updateCurrentEntry(notes: String? = nil, gratitude: String? = nil, tags: [String]? = nil) {
+        let today = Date()
+        if let index = history.firstIndex(where: { Calendar.current.isDateInToday($0.date) }) {
+            if let notes = notes {
+                history[index].notes = notes
+            }
+            if let gratitude = gratitude {
+                history[index].gratitude = gratitude
+            }
+            if let tags = tags {
+                history[index].tags = tags
+            }
+            saveHistory()
+        }
+    }
+    
+    // 📈 Статистика за период
+    func entriesInLastDays(_ days: Int) -> [DayEntry] {
+        let calendar = Calendar.current
+        let daysAgo = calendar.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        return history.filter { $0.date >= daysAgo }
+    }
+    
+    // 🏆 Средние показатели
+    var averageEnergyLevel: Double {
+        let entries = history.filter { $0.energyLevel > 0 }
+        guard !entries.isEmpty else { return 0 }
+        let sum = entries.reduce(0) { $0 + $1.energyLevel }
+        return Double(sum) / Double(entries.count)
+    }
+    
+    var averageSleepQuality: Double {
+        let entries = history.filter { $0.sleepQuality > 0 }
+        guard !entries.isEmpty else { return 0 }
+        let sum = entries.reduce(0) { $0 + $1.sleepQuality }
+        return Double(sum) / Double(entries.count)
+    }
+    
+    var averageProductivity: Double {
+        let entries = history.filter { $0.productivity > 0 }
+        guard !entries.isEmpty else { return 0 }
+        let sum = entries.reduce(0) { $0 + $1.productivity }
+        return Double(sum) / Double(entries.count)
+    }
+    
+    // 💧 Общее количество воды
+    var totalWaterIntake: Int {
+        history.reduce(0) { $0 + $1.waterIntake }
+    }
+    
+    // 💪 Общее время упражнений
+    var totalExerciseMinutes: Int {
+        history.reduce(0) { $0 + $1.exerciseMinutes }
+    }
+    
+    // ⭐ Количество избранных записей
+    var favoritedEntries: [DayEntry] {
+        history.filter { $0.favorited }
+    }
+    
+    // 🏷️ Все используемые теги
+    var allTags: Set<String> {
+        var tags = Set<String>()
+        history.forEach { entry in
+            tags.formUnion(entry.tags)
+        }
+        return tags
+    }
+    
+    // 📊 Записи по тегу
+    func entries(withTag tag: String) -> [DayEntry] {
+        history.filter { $0.tags.contains(tag) }
     }
 }
 

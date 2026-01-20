@@ -10,16 +10,11 @@ struct ContentView: View {
     var body: some View {
         Group {
             if appVM.showSplash {
-                SplashView {
-                    appVM.completeSplash()
-                }
+                SplashView { appVM.completeSplash() }
             } else if appVM.showOnboarding {
-                OnboardingView {
-                    appVM.completeOnboarding()
-                }
+                OnboardingView { appVM.completeOnboarding() }
             } else {
                 MainTabView(dayVM: dayVM, notificationVM: notificationVM, settingsVM: settingsVM, selectedTab: $appVM.selectedTab)
-                    .preferredColorScheme(.dark)
             }
         }
         .onAppear {

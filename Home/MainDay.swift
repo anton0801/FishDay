@@ -41,6 +41,15 @@ struct MainDayView: View {
     @State private var weatherEmoji = "☀️"
     @State private var cardGlowIntensity: CGFloat = 0.2
     
+    // 🆕 ДОПОЛНИТЕЛЬНЫЕ НОВЫЕ ФИЧИ
+    @State private var showJournalEntry = false
+    @State private var showGratitudeSheet = false
+    @State private var showHabitsTracker = false
+    @State private var showTagSelector = false
+    @State private var showNotesSheet = false
+    @State private var breatheAnimating = false
+    @State private var showQuickMoodPicker = false
+    
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
@@ -330,6 +339,68 @@ struct MainDayView: View {
                         .buttonStyle(ScaleButtonStyle())
                     }
                     
+                    // 🆕 НОВЫЕ ФУНКЦИИ - Дополнительные действия
+                    VStack(spacing: 12) {
+                        HStack(spacing: 12) {
+                            // 📝 Заметки
+                            Button(action: {
+                                showNotesSheet = true
+                            }) {
+                                QuickFeatureButton(icon: "note.text", title: "Notes", color: .cyan)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                            
+                            // 🙏 Благодарность
+                            Button(action: {
+                                showGratitudeSheet = true
+                            }) {
+                                QuickFeatureButton(icon: "heart.fill", title: "Gratitude", color: .pink)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                            
+                            // 🏷️ Теги
+                            Button(action: {
+                                showTagSelector = true
+                            }) {
+                                QuickFeatureButton(icon: "tag.fill", title: "Tags", color: .purple)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                        }
+                        
+                        HStack(spacing: 12) {
+                            // 💧 Трекер воды
+                            Button(action: {
+                                viewModel.incrementWaterIntake()
+                                let impact = UIImpactFeedbackGenerator(style: .light)
+                                impact.impactOccurred()
+                            }) {
+                                QuickFeatureButton(icon: "drop.fill", title: "Water: \(viewModel.todayWaterIntake)", color: .cyan)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                            
+                            // 💪 Упражнения
+                            Button(action: {
+                                showHabitsTracker = true
+                            }) {
+                                QuickFeatureButton(icon: "figure.run", title: "Exercise", color: .orange)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                            
+                            // ⚡ Энергия
+                            Button(action: {
+                                withAnimation {
+                                    breatheAnimating.toggle()
+                                }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    breatheAnimating = false
+                                }
+                            }) {
+                                QuickFeatureButton(icon: "bolt.fill", title: "Energy", color: .yellow)
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                        }
+                    }
+                    
                     // 🌈 Кнопки функций
                     HStack(spacing: 12) {
                         // 💪 Мотивационная кнопка
@@ -498,6 +569,18 @@ struct MainDayView: View {
         .sheet(isPresented: $showDailyChallenge) {
             DailyChallengeView()
         }
+        .sheet(isPresented: $showNotesSheet) {
+            NotesEntryView(viewModel: viewModel)
+        }
+        .sheet(isPresented: $showGratitudeSheet) {
+            GratitudeEntryView(viewModel: viewModel)
+        }
+        .sheet(isPresented: $showTagSelector) {
+            TagSelectorView(viewModel: viewModel)
+        }
+        .sheet(isPresented: $showHabitsTracker) {
+            HabitsTrackerView(viewModel: viewModel)
+        }
     }
     
     // 🌅 Приветствие в зависимости от времени
@@ -569,14 +652,24 @@ struct MainDayView: View {
             showAchievementNotification("🔥 Week Warrior! 7 days strong!")
         } else if count == 30 {
             showAchievementNotification("⭐ Month Master! 30 entries!")
+        } else if count == 50 {
+            showAchievementNotification("🌟 Half Century! 50 entries!")
         } else if count == 100 {
             showAchievementNotification("💎 Century Club! 100 entries!")
+        } else if count == 365 {
+            showAchievementNotification("🏆 Year Champion! 365 entries!")
         }
         
-        if viewModel.currentStreak == 7 {
+        if viewModel.currentStreak == 3 {
+            showAchievementNotification("🔥 3 Day Streak! Building momentum!")
+        } else if viewModel.currentStreak == 7 {
             showAchievementNotification("🔥 7 Day Streak! Unstoppable!")
+        } else if viewModel.currentStreak == 14 {
+            showAchievementNotification("⭐ 2 Week Streak! Amazing!")
         } else if viewModel.currentStreak == 30 {
             showAchievementNotification("🏆 30 Day Streak! Legend!")
+        } else if viewModel.currentStreak == 100 {
+            showAchievementNotification("💎 100 Day Streak! Incredible!")
         }
     }
     
@@ -596,6 +689,297 @@ struct MainDayView: View {
         }
     }
 }
+
+// 🎨 Быстрая кнопка функции
+struct QuickFeatureButton: View {
+    let icon: String
+    let title: String
+    let color: Color
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 20))
+                .foregroundColor(color)
+            
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Theme.whiteText)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(Theme.cardBackground)
+        .cornerRadius(12)
+    }
+}
+
+// 📝 Заметки
+struct NotesEntryView: View {
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject var viewModel: DayViewModel
+    @State private var notes = ""
+    
+    var body: some View {
+        ZStack {
+            Theme.deepBlue.ignoresSafeArea()
+            
+            VStack(spacing: 20) {
+                Text("Add Notes")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(Theme.whiteText)
+                    .padding(.top, 40)
+                
+                TextEditor(text: $notes)
+                    .foregroundColor(Theme.whiteText)
+                    .padding()
+                    .background(Theme.cardBackground)
+                    .cornerRadius(16)
+                    .frame(height: 300)
+                    .padding(.horizontal, 20)
+                
+                Spacer()
+                
+                Button(action: {
+                    viewModel.addNotesToCurrentEntry(notes)
+                    dismiss()
+                }) {
+                    Text("Save Notes")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(Theme.whiteText)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Theme.mintGreen)
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 40)
+            }
+        }
+    }
+}
+
+// 🙏 Благодарность
+struct GratitudeEntryView: View {
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject var viewModel: DayViewModel
+    @State private var gratitude = ""
+    
+    var body: some View {
+        ZStack {
+            Theme.deepBlue.ignoresSafeArea()
+            
+            VStack(spacing: 20) {
+                Text("🙏")
+                    .font(.system(size: 60))
+                    .padding(.top, 40)
+                
+                Text("What are you grateful for?")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(Theme.whiteText)
+                
+                TextEditor(text: $gratitude)
+                    .foregroundColor(Theme.whiteText)
+                    .padding()
+                    .background(Theme.cardBackground)
+                    .cornerRadius(16)
+                    .frame(height: 200)
+                    .padding(.horizontal, 20)
+                
+                Spacer()
+                
+                Button(action: {
+                    viewModel.addGratitudeToCurrentEntry(gratitude)
+                    dismiss()
+                }) {
+                    Text("Save")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(Theme.whiteText)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(
+                            LinearGradient(colors: [.pink, .purple], startPoint: .leading, endPoint: .trailing)
+                        )
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 40)
+            }
+        }
+    }
+}
+
+// 🏷️ Выбор тегов
+struct TagSelectorView: View {
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject var viewModel: DayViewModel
+    @State private var selectedTags: Set<String> = []
+    
+    var body: some View {
+        ZStack {
+            Theme.deepBlue.ignoresSafeArea()
+            
+            VStack(spacing: 20) {
+                Text("Select Tags")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(Theme.whiteText)
+                    .padding(.top, 40)
+                
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))], spacing: 12) {
+                        ForEach(EntryTag.allCases, id: \.rawValue) { tag in
+                            Button(action: {
+                                if selectedTags.contains(tag.rawValue) {
+                                    selectedTags.remove(tag.rawValue)
+                                } else {
+                                    selectedTags.insert(tag.rawValue)
+                                }
+                            }) {
+                                VStack(spacing: 4) {
+                                    Text(tag.emoji)
+                                        .font(.system(size: 30))
+                                    Text(tag.rawValue)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(Theme.whiteText)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(selectedTags.contains(tag.rawValue) ? Theme.blueAccent : Theme.cardBackground)
+                                .cornerRadius(12)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+                
+                Button(action: {
+                    viewModel.addTagsToCurrentEntry(Array(selectedTags))
+                    dismiss()
+                }) {
+                    Text("Save Tags")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(Theme.whiteText)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Theme.mintGreen)
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 40)
+            }
+        }
+    }
+}
+
+// 💪 Трекер привычек
+struct HabitsTrackerView: View {
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject var viewModel: DayViewModel
+    @State private var exerciseMinutes = 0
+    @State private var sleepQuality = 3
+    @State private var productivity = 3
+    @State private var energyLevel = 3
+    
+    var body: some View {
+        ZStack {
+            Theme.deepBlue.ignoresSafeArea()
+            
+            VStack(spacing: 24) {
+                Text("Track Your Day")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(Theme.whiteText)
+                    .padding(.top, 40)
+                
+                VStack(spacing: 20) {
+                    // Упражнения
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Image(systemName: "figure.run")
+                                .foregroundColor(.orange)
+                            Text("Exercise (minutes)")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(Theme.whiteText)
+                        }
+                        
+                        Stepper("\(exerciseMinutes) min", value: $exerciseMinutes, in: 0...300, step: 5)
+                            .padding()
+                            .background(Theme.cardBackground)
+                            .cornerRadius(12)
+                            .foregroundColor(Theme.whiteText)
+                    }
+                    
+                    // Качество сна
+                    RatingSlider(icon: "bed.double.fill", title: "Sleep Quality", value: $sleepQuality, color: .purple)
+                    
+                    // Продуктивность
+                    RatingSlider(icon: "chart.bar.fill", title: "Productivity", value: $productivity, color: .green)
+                    
+                    // Уровень энергии
+                    RatingSlider(icon: "bolt.fill", title: "Energy Level", value: $energyLevel, color: .yellow)
+                }
+                .padding(.horizontal, 20)
+                
+                Spacer()
+                
+                Button(action: {
+                    viewModel.updateTodayHabits(
+                        exercise: exerciseMinutes,
+                        sleep: sleepQuality,
+                        productivity: productivity,
+                        energy: energyLevel
+                    )
+                    dismiss()
+                }) {
+                    Text("Save")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(Theme.whiteText)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Theme.mintGreen)
+                        .cornerRadius(16)
+                        .padding(.horizontal, 20)
+                }
+                .padding(.bottom, 40)
+            }
+        }
+    }
+}
+
+// 📊 Слайдер рейтинга
+struct RatingSlider: View {
+    let icon: String
+    let title: String
+    @Binding var value: Int
+    let color: Color
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: icon)
+                    .foregroundColor(color)
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Theme.whiteText)
+                
+                Spacer()
+                
+                Text("\(value)/5")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(color)
+            }
+            
+            Slider(value: Binding(
+                get: { Double(value) },
+                set: { value = Int($0) }
+            ), in: 1...5, step: 1)
+                .tint(color)
+        }
+        .padding()
+        .background(Theme.cardBackground)
+        .cornerRadius(12)
+    }
+}
+
+// Остальной код (QuickStatsView, StatCard, DailyChallengeView и т.д.) остается без изменений...
 
 // 📊 Быстрая статистика
 struct QuickStatsView: View {
@@ -668,7 +1052,9 @@ struct DailyChallengeView: View {
         "🎨 Do something creative",
         "📱 No phone for 1 hour",
         "💪 Exercise for 20 minutes",
-        "🙏 Write 3 things you're grateful for"
+        "🙏 Write 3 things you're grateful for",
+        "🌅 Wake up at sunrise",
+        "😴 Sleep 8 hours tonight"
     ]
     
     var body: some View {
@@ -960,7 +1346,10 @@ struct MotivationalQuoteView: View {
         "Keep swimming, keep growing 🐟",
         "Today is a fresh start 🌅",
         "Believe in yourself 🌟",
-        "One day at a time 🎯"
+        "One day at a time 🎯",
+        "You are capable of amazing things 💫",
+        "Every day is a new opportunity 🌄",
+        "Stay positive, work hard, make it happen 🎉"
     ]
     
     @State private var currentQuote = ""
